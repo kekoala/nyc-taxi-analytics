@@ -1,0 +1,50 @@
+name: dbt CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  dbt-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Download sample data (1 month)
+        run: |
+          python -c "
+          from ingest.download_data import download_month
+          download_month(2024, 1)
+          "
+
+      - name: Load data into DuckDB
+        run: python ingest/load_to_duckdb.py
+        env:
+          DUCKDB_PATH: taxi.duckdb
+
+      - name: Copy profiles.yml to dbt home
+        run: |
+          mkdir -p ~/.dbt
+          cp profiles.yml ~/.dbt/profiles.yml
+
+      - name: Run dbt models
+        run: dbt run
+        env:
+          DUCKDB_PATH: taxi.duckdb
+
+      - name: Run dbt tests
+        run: dbt test
+        env:
+          DUCKDB_PATH: taxi.duckdb

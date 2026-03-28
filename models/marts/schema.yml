@@ -1,0 +1,52 @@
+version: 2
+
+models:
+  - name: mart_trips_by_hour
+    description: >
+      Trip volume and revenue aggregated by hour of day and day of week.
+      Use this to identify peak demand windows.
+    columns:
+      - name: hour_of_day
+        description: Hour of pickup (0–23)
+        tests:
+          - not_null
+      - name: total_trips
+        description: Total number of trips in this hour/day bucket
+        tests:
+          - not_null
+      - name: total_revenue
+        description: Sum of total_amount across all trips in bucket
+
+  - name: mart_revenue_by_zone
+    description: >
+      Trip volume and revenue aggregated by TLC pickup location zone ID.
+      Ranked by total revenue and trip volume.
+    columns:
+      - name: pickup_location_id
+        description: TLC taxi zone ID (join to taxi zone lookup for borough/neighborhood names)
+        tests:
+          - not_null
+          - unique
+      - name: revenue_rank
+        description: Zone rank by total revenue (1 = highest revenue zone)
+
+  - name: mart_tip_analysis
+    description: >
+      Tipping patterns by trip distance bucket and time of day.
+      Restricted to credit card payments only (payment_type = 1).
+    columns:
+      - name: distance_bucket
+        description: Categorical trip distance range
+        tests:
+          - not_null
+          - accepted_values:
+              values:
+                - under_1_mile
+                - 1_to_3_miles
+                - 3_to_7_miles
+                - 7_to_15_miles
+                - over_15_miles
+      - name: time_of_day_bucket
+        description: Time of day category (morning_rush, midday, evening_rush, night, overnight)
+        tests:
+          - not_null

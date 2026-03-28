@@ -1,0 +1,40 @@
+version: 2
+
+models:
+  - name: stg_taxi_trips
+    description: >
+      Cleaned and standardized NYC yellow taxi trip records.
+      Filters out nulls, zero fares, and logically invalid trips.
+    columns:
+      - name: vendor_id
+        description: Taxi vendor identifier (1 = Creative Mobile, 2 = VeriFone)
+        tests:
+          - not_null
+          - accepted_values:
+              values: [1, 2]
+
+      - name: pickup_at
+        description: Trip pickup timestamp
+        tests:
+          - not_null
+
+      - name: dropoff_at
+        description: Trip dropoff timestamp
+        tests:
+          - not_null
+
+      - name: fare_amount
+        description: Base fare amount in USD
+        data_tests:
+          - not_null
+
+      - name: payment_type
+        description: Payment method (1=Credit, 2=Cash, 3=No charge, 4=Dispute, 5=Unknown)
+        tests:
+          - accepted_values:
+              values: [1, 2, 3, 4, 5, 6]
+
+      - name: trip_duration_minutes
+        description: Calculated trip duration in minutes
+        data_tests:
+          - not_null
