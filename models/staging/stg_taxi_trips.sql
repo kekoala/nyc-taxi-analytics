@@ -3,55 +3,53 @@
 -- Filters out invalid records (nulls, zero fares, impossible durations).
 
 with source as (
-    select * from raw.yellow_taxi_trips
+    select
+        *,
+        try_to_timestamp(tpep_pickup_datetime) as pickup_ts,
+        try_to_timestamp(tpep_dropoff_datetime) as dropoff_ts
+    from raw.yellow_taxi_trips
 ),
 
 cleaned as (
     select
-        -- identifiers
-        VendorID                            as vendor_id,
+        vendorid                                        as vendor_id,
 
-        -- timestamps
-        tpep_pickup_datetime                as pickup_at,
-        tpep_dropoff_datetime               as dropoff_at,
+        pickup_ts                                       as pickup_at,
+        dropoff_ts                                      as dropoff_at,
 
-        -- derived time fields
-        date_trunc('hour', tpep_pickup_datetime)    as pickup_hour,
-        dayofweek(tpep_pickup_datetime)             as pickup_day_of_week,
-        hour(tpep_pickup_datetime)                  as pickup_hour_of_day,
+        date_trunc('hour', pickup_ts)                   as pickup_hour,
+        dayofweek(pickup_ts)                            as pickup_day_of_week,
+        hour(pickup_ts)                                 as pickup_hour_of_day,
 
-        -- trip details
-        passenger_count,
-        trip_distance,
-        RatecodeID                          as rate_code_id,
+        passenger_count::integer                        as passenger_count,
+        trip_distance::float                            as trip_distance,
+        ratecodeid::integer                             as rate_code_id,
         store_and_fwd_flag,
-        PULocationID                        as pickup_location_id,
-        DOLocationID                        as dropoff_location_id,
+        pulocationid::integer                           as pickup_location_id,
+        dolocationid::integer                           as dropoff_location_id,
 
-        -- payment
-        payment_type,
-        fare_amount,
-        extra,
-        mta_tax,
-        tip_amount,
-        tolls_amount,
-        improvement_surcharge,
-        total_amount,
-        congestion_surcharge,
-        airport_fee,
+        payment_type::integer                           as payment_type,
+        fare_amount::float                              as fare_amount,
+        extra::float                                    as extra,
+        mta_tax::float                                  as mta_tax,
+        tip_amount::float                               as tip_amount,
+        tolls_amount::float                             as tolls_amount,
+        improvement_surcharge::float                    as improvement_surcharge,
+        total_amount::float                             as total_amount,
+        congestion_surcharge::float                     as congestion_surcharge,
+        airport_fee::float                              as airport_fee,
 
-        -- derived
-        datediff('minute', tpep_pickup_datetime, tpep_dropoff_datetime) as trip_duration_minutes,
-        tip_amount / nullif(fare_amount, 0)                              as tip_pct
+        datediff('minute', pickup_ts, dropoff_ts)       as trip_duration_minutes,
+        tip_amount::float / nullif(fare_amount::float, 0) as tip_pct
 
     from source
     where
-        tpep_pickup_datetime is not null
-        and tpep_dropoff_datetime is not null
-        and fare_amount > 0
-        and trip_distance > 0
-        and passenger_count > 0
-        and tpep_dropoff_datetime > tpep_pickup_datetime
+        pickup_ts is not null
+        and dropoff_ts is not null
+        and fare_amount::float > 0
+        and trip_distance::float > 0
+        and passenger_count::integer > 0
+        and dropoff_ts > pickup_ts
 )
 
 select * from cleaned
